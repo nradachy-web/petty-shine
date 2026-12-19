@@ -48,6 +48,9 @@ export interface VehicleValue {
 
 const START_YEAR = 1984;
 
+/** How long a vehicle list may take before the visitor is handed a text box. */
+const LIST_TIMEOUT_MS = 6000;
+
 interface Props {
   value: VehicleValue;
   /** patch, never a whole object, so the caller keeps owning its own state */
@@ -95,6 +98,14 @@ export default function VehicleSelect({
   const [classifying, setClassifying] = useState(false);
   const [guessLabel, setGuessLabel] = useState<string | null>(null);
 
+  /* The lists come from a federal service (fueleconomy.gov) that goes down for
+     maintenance, sometimes for days. With no list a dropdown is an empty box,
+     and the form cannot be sent without a make and a model. So when a list
+     fails, comes back empty or takes too long, that control turns into a plain
+     text box for the rest of the visit: the visitor types the car and the
+     request still goes out. "both" is make and model, "model" is model only. */
+  const [typed, setTyped] = useState<"none" | "model" | "both">("none");
+
   /** Raw EPA model string for the class lookup, which the four strings lose. */
   const rawModel = useRef("");
   /** True once the visitor has corrected us, so we stop overwriting them. */
@@ -103,46 +114,84 @@ export default function VehicleSelect({
   const { year, make, model, bodyType } = value;
 
   useEffect(() => {
-    if (!year) {
+    if (!year || typed === "both") {
       setMakes([]);
       return;
     }
     const ctrl = new AbortController();
+    /* False once this effect is cleaned up, so a late answer or our own
+       timeout abort is told apart from the visitor changing the year. */
+    let current = true;
+    const giveUp = window.setTimeout(() => ctrl.abort(), LIST_TIMEOUT_MS);
     setLoading("makes");
     fetch(`${FE_BASE}/menu/make?year=${year}`, {
       headers: { Accept: "application/json" },
       signal: ctrl.signal,
     })
-      .then((r) => r.json())
-      .then((d) =>
-        setMakes(
-          parseMenu(d)
-            .map((i) => i.text)
-            .sort()
-        )
-      )
-      .catch(() => setMakes([]))
-      .finally(() => setLoading(null));
-    return () => ctrl.abort();
-  }, [year]);
+      .then((r) => {
+        if (!r.ok) throw new Error("vehicle list unavailable");
+        return r.json();
+      })
+      .then((d) => {
+        const list = parseMenu(d)
+          .map((i) => i.text)
+          .sort();
+        if (list.length === 0) throw new Error("vehicle list empty");
+        if (current) setMakes(list);
+      })
+      .catch(() => {
+        if (!current) return;
+        setMakes([]);
+        setTyped("both");
+      })
+      .finally(() => {
+        window.clearTimeout(giveUp);
+        if (current) setLoading(null);
+      });
+    return () => {
+      current = false;
+      window.clearTimeout(giveUp);
+      ctrl.abort();
+    };
+  }, [year, typed]);
 
   useEffect(() => {
-    if (!year || !make) {
+    if (!year || !make || typed !== "none") {
       setModels([]);
       return;
     }
     const ctrl = new AbortController();
+    let current = true;
+    const giveUp = window.setTimeout(() => ctrl.abort(), LIST_TIMEOUT_MS);
     setLoading("models");
     fetch(`${FE_BASE}/menu/model?year=${year}&make=${encodeURIComponent(make)}`, {
       headers: { Accept: "application/json" },
       signal: ctrl.signal,
     })
-      .then((r) => r.json())
-      .then((d) => setModels(groupModels(parseMenu(d))))
-      .catch(() => setModels([]))
-      .finally(() => setLoading(null));
-    return () => ctrl.abort();
-  }, [year, make]);
+      .then((r) => {
+        if (!r.ok) throw new Error("vehicle list unavailable");
+        return r.json();
+      })
+      .then((d) => {
+        const list = groupModels(parseMenu(d));
+        if (list.length === 0) throw new Error("vehicle list empty");
+        if (current) setModels(list);
+      })
+      .catch(() => {
+        if (!current) return;
+        setModels([]);
+        setTyped((t) => (t === "both" ? t : "model"));
+      })
+      .finally(() => {
+        window.clearTimeout(giveUp);
+        if (current) setLoading(null);
+      });
+    return () => {
+      current = false;
+      window.clearTimeout(giveUp);
+      ctrl.abort();
+    };
+  }, [year, make, typed]);
 
   /* Classify once a model is chosen. Name heuristics answer most of it
      instantly, the EPA class is the fallback for the rest. */
@@ -152,7 +201,9 @@ export default function VehicleSelect({
     const label = (id: string) =>
       BODY_TYPES.find((b) => b.id === id)?.label ?? null;
 
-    if (quick.confidence === "high") {
+    if (quick.confidence === "high" || typed !== "none") {
+      /* A typed model gets the name guess only: the lookup service is the
+         thing that is down, and it would be asked again on every keystroke. */
       setGuessLabel(label(quick.bodyType));
       setClassifying(false);
       onChange({ bodyType: quick.bodyType });
@@ -175,7 +226,7 @@ export default function VehicleSelect({
     );
     return () => ctrl.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [year, make, model]);
+  }, [year, make, model, typed]);
 
   const setYear = useCallback(
     (y: string) => {
@@ -206,6 +257,24 @@ export default function VehicleSelect({
       onChange({ model: label, bodyType: "" });
     },
     [models, onChange]
+  );
+
+  /* Typing does not clear the other box the way picking from a list does. */
+  const typeMake = useCallback(
+    (m: string) => {
+      setGuessLabel(null);
+      onChange({ make: m });
+    },
+    [onChange]
+  );
+
+  const typeModel = useCallback(
+    (m: string) => {
+      rawModel.current = m;
+      setGuessLabel(null);
+      onChange({ model: m });
+    },
+    [onChange]
   );
 
   const cls = (n: "year" | "make" | "model") =>
@@ -300,28 +369,41 @@ export default function VehicleSelect({
           <label className={LABEL} htmlFor={idFor("make")}>
             Make
           </label>
-          <select
-            id={idFor("make")}
-            ref={ref("make")}
-            name="make"
-            className={cls("make")}
-            value={make}
-            disabled={!year || loading === "makes"}
-            onChange={(e) => setMake(e.target.value)}
-          >
-            <option value="">
-              {loading === "makes"
-                ? "Loading"
-                : year
-                  ? "Select"
-                  : "Pick a year first"}
-            </option>
-            {makes.map((m) => (
-              <option key={m} value={m}>
-                {m}
+          {typed === "both" ? (
+            <input
+              id={idFor("make")}
+              ref={ref("make")}
+              name="make"
+              autoComplete="off"
+              placeholder="Chevrolet"
+              className={cls("make")}
+              value={make}
+              onChange={(e) => typeMake(e.target.value)}
+            />
+          ) : (
+            <select
+              id={idFor("make")}
+              ref={ref("make")}
+              name="make"
+              className={cls("make")}
+              value={make}
+              disabled={!year || loading === "makes"}
+              onChange={(e) => setMake(e.target.value)}
+            >
+              <option value="">
+                {loading === "makes"
+                  ? "Loading"
+                  : year
+                    ? "Select"
+                    : "Pick a year first"}
               </option>
-            ))}
-          </select>
+              {makes.map((m) => (
+                <option key={m} value={m}>
+                  {m}
+                </option>
+              ))}
+            </select>
+          )}
           {renderError?.("make")}
         </div>
 
@@ -329,31 +411,52 @@ export default function VehicleSelect({
           <label className={LABEL} htmlFor={idFor("model")}>
             Model
           </label>
-          <select
-            id={idFor("model")}
-            ref={ref("model")}
-            name="model"
-            className={cls("model")}
-            value={model}
-            disabled={!make || loading === "models"}
-            onChange={(e) => setModel(e.target.value)}
-          >
-            <option value="">
-              {loading === "models"
-                ? "Loading"
-                : make
-                  ? "Select"
-                  : "Pick a make first"}
-            </option>
-            {models.map((g) => (
-              <option key={g.label} value={g.label}>
-                {g.label}
+          {typed !== "none" ? (
+            <input
+              id={idFor("model")}
+              ref={ref("model")}
+              name="model"
+              autoComplete="off"
+              placeholder="Corvette"
+              className={cls("model")}
+              value={model}
+              onChange={(e) => typeModel(e.target.value)}
+            />
+          ) : (
+            <select
+              id={idFor("model")}
+              ref={ref("model")}
+              name="model"
+              className={cls("model")}
+              value={model}
+              disabled={!make || loading === "models"}
+              onChange={(e) => setModel(e.target.value)}
+            >
+              <option value="">
+                {loading === "models"
+                  ? "Loading"
+                  : make
+                    ? "Select"
+                    : "Pick a make first"}
               </option>
-            ))}
-          </select>
+              {models.map((g) => (
+                <option key={g.label} value={g.label}>
+                  {g.label}
+                </option>
+              ))}
+            </select>
+          )}
           {renderError?.("model")}
         </div>
       </div>
+
+      {typed !== "none" ? (
+        <p className="field-hint">
+          {typed === "both"
+            ? "Our vehicle list is not loading right now. Type the make and model."
+            : "Our model list is not loading right now. Type the model."}
+        </p>
+      ) : null}
 
       {/* The guess, shown back and always correctable. An EPA class cannot
           tell a regular cab from a crew cab, so this is never presented as
