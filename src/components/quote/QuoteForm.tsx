@@ -72,6 +72,13 @@ declare global {
         message?: string;
         isTest?: boolean;
       }) => unknown;
+      hold?: (fields: {
+        name?: string;
+        email?: string;
+        phone?: string;
+        message?: string;
+        isTest?: boolean;
+      }) => Promise<boolean> | undefined;
     };
   }
 }
@@ -533,6 +540,34 @@ export default function QuoteForm({
       return;
     }
 
+    // What the Modern Apex rails receive: the same strings for the pitch
+    // screen below and for the ledger copy after a confirmed send.
+    const ledgerFields = {
+      name: values.name.trim(),
+      email: values.email.trim(),
+      phone: values.phone.trim(),
+      message: String(payload.message ?? ""),
+    };
+    const isApexTest = new URLSearchParams(window.location.search).get("apx_test") === "1";
+
+    // Sales pitch screen (Modern Apex standard, 2026-12-18). A vendor pitch is
+    // handed to the portal, which holds it for Modern Apex: nothing reaches
+    // the shop's inbox and no conversion fires. The sender gets the same
+    // screen a customer gets. Every other outcome (a real request, the rails
+    // not loaded, the portal not answering) is false and the request sends
+    // the normal way.
+    try {
+      const held = await window.apexAttribution?.hold?.(
+        isApexTest ? { ...ledgerFields, isTest: true } : ledgerFields
+      );
+      if (held === true) {
+        router.push("/thank-you/");
+        return;
+      }
+    } catch {
+      /* the screen must never stop a real request */
+    }
+
     try {
       const res = await fetch(WEB3FORMS_ENDPOINT, {
         method: "POST",
@@ -554,14 +589,9 @@ export default function QuoteForm({
       // NEXT_PUBLIC_APEX_FORM_TOKEN at build time). ?apx_test=1 on the page
       // marks the row as a rollout test. Never blocks or throws.
       try {
-        const isTest = new URLSearchParams(window.location.search).get("apx_test") === "1";
-        const fields = {
-          name: values.name.trim(),
-          email: values.email.trim(),
-          phone: values.phone.trim(),
-          message: String(payload.message ?? ""),
-        };
-        window.apexAttribution?.attach(isTest ? { ...fields, isTest: true } : fields);
+        window.apexAttribution?.attach(
+          isApexTest ? { ...ledgerFields, isTest: true } : ledgerFields
+        );
       } catch {
         /* attribution must never surface on the visitor's submit */
       }
