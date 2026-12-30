@@ -376,6 +376,7 @@ export default function ServiceLanding({ track: t, city: c, detail, detailLabel,
             <p className="ps-prose mt-5">
               Tell us about your vehicle and what you want done. We will get back to you fast with a free, no pressure quote. Prefer to talk? Call us.
             </p>
+            {t.fitNote ? <p className="ps-prose mt-4">{t.fitNote}</p> : null}
             <PhoneLink placement={`${t.slug}-close`} className="lp-call">
               <span className="min-w-0">
                 <span className="lp-call__k">Prefer to call</span>

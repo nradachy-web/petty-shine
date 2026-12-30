@@ -463,24 +463,23 @@ export default function FaqPage() {
           <div className="min-w-0 lg:col-span-4">
             <SectionHead
               size="md"
-              title="Laminate or ceramic"
+              title="Ceramic window film"
               intro={
                 <p>
-                  The one question every tint job starts with.
+                  One kind of film, on every tint job.
                 </p>
               }
             />
           </div>
           <div className="min-w-0 lg:col-span-8">
             <div className="grid min-w-0 gap-12">
-              <Question id="tint-film" q="Laminate or ceramic film?">
+              <Question id="tint-film" q="What window film do you use?">
                 <Answer>
                   <p>
-                    Ceramic rejects more heat and costs more. Laminate is the
-                    value option and still cuts glare and fading. Tell us how
-                    the car is used and we will say which is worth the money
-                    on yours. The film and its terms are confirmed for your
-                    vehicle with your free quote.
+                    Ceramic only. It rejects more heat than dyed film, holds its
+                    color and does not interfere with your phone or GPS. The
+                    film and its terms are confirmed for your vehicle with
+                    your free quote.
                   </p>
                 </Answer>
 

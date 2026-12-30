@@ -114,6 +114,10 @@ export interface LandingTrack {
 
   /** SERVICES[id].quoteKey, for the form and the quote links. */
   quoteKey: string;
+  /** Optional line above the quote form that says who the work is for.
+      Judson asked on 2026-12-29 for one on tint, to turn away visitors who
+      only want the lowest price. */
+  fitNote?: string;
   /** The primary button. */
   ctaLabel: string;
   /** The interactive band (src/components/fx/), on the hub and every town
@@ -572,18 +576,18 @@ const TINT: LandingTrack = {
   proofPhoto: null,
   hub: {
     h1: "Block the heat. Keep your *cool*.",
-    lead: "LLumar window film, laminate or ceramic, cut and fitted in our Randleman shop by an Authorized LLumar Installer. Ceramic blocks more heat and UV, stays color stable instead of fading purple, and never interferes with your phone or GPS. Free quotes, priced on your glass.",
+    lead: "LLumar ceramic window film, cut and fitted in our Randleman shop by an Authorized LLumar Installer. Ceramic blocks more heat and UV, stays color stable instead of fading purple, and never interferes with your phone or GPS. Free quotes, priced on your glass.",
     title: "Window Tinting in Randleman, NC",
     description:
-      "Window tinting in Randleman, NC by an Authorized LLumar Installer. Ceramic and laminate film cut and fitted in the shop for a cooler cabin and blocked UV. Free quotes.",
+      "Window tinting in Randleman, NC by an Authorized LLumar Installer. LLumar ceramic film, cut and fitted in the shop for a cooler cabin and blocked UV. Free quotes.",
   },
   town: {
     h1: (c) => `Window tinting for ${c.name} drivers.`,
     lead: (c) =>
-      `LLumar window film, ceramic or laminate, cut and fitted in our Randleman shop for ${c.name} drivers who want a cooler cabin, blocked UV and a cleaner look.`,
+      `LLumar ceramic window film, cut and fitted in our Randleman shop for ${c.name} drivers who want a cooler cabin, blocked UV and a cleaner look.`,
     title: (c) => `Window Tinting for ${c.name}, NC`,
     description: (c) =>
-      `Window tinting for ${c.name}, NC drivers. LLumar ceramic and laminate film cut and fitted in Randleman for a cooler cabin and blocked UV. Free quotes.`,
+      `Window tinting for ${c.name}, NC drivers. LLumar ceramic film cut and fitted in Randleman for a cooler cabin and blocked UV. Free quotes.`,
   },
   checksHeading: "Why it matters.",
   checks: [
@@ -616,7 +620,7 @@ const TINT: LandingTrack = {
   proofIntro:
     "An Authorized LLumar Installer, announced into LLumar's dealer network by LLumar itself. The same people who do the coating and film work do the tint, in the same shop. Nothing is farmed out.",
   proofRows: [
-    { k: "Film", v: "LLumar, ceramic or laminate, chosen for your vehicle and your goals" },
+    { k: "Film", v: "LLumar ceramic, on every tint job" },
     { k: "Installed by", v: "Our own team at 357 Branson Mill Road" },
     { k: "Back glass", v: "Heat shaped to the curve before it goes on" },
     { k: "Old film", v: "Removed and the glass cleaned before new film" },
@@ -625,8 +629,8 @@ const TINT: LandingTrack = {
   reviewName: null,
   faqs: [
     {
-      q: "Laminate or ceramic?",
-      a: "Ceramic rejects more heat, holds its color and costs more. Laminate is the value option and still cuts glare and UV. Tell us how the car is used and we will say which is worth the money on yours.",
+      q: "What film do you use?",
+      a: "Ceramic only. It rejects more heat than dyed film, holds its color and does not interfere with your phone or GPS. The exact film and what backs it are confirmed with your free quote.",
     },
     {
       q: "How long until I can roll the windows down?",
@@ -646,7 +650,7 @@ const TINT: LandingTrack = {
     },
     {
       q: "What decides the price?",
-      a: "How many windows, the shape of the back glass, which film, and whether there is old film to remove. Quotes are free and priced on your glass.",
+      a: "How many windows, the shape of the back glass, and whether there is old film to remove. We are not the cheapest tint shop around, and we do not try to be. Quotes are free and priced on your glass.",
     },
   ],
   townFaq: (c) => ({
@@ -654,6 +658,8 @@ const TINT: LandingTrack = {
     a: `Yes, tint is done in the shop. ${c.name} is about ${c.minutes} minutes away on ${c.route}, and we give you a clear pickup time when you book.`,
   }),
   quoteKey: "tint",
+  fitNote:
+    "If you are after the lowest price, we are probably not the right shop. If you want quality film and maximum ceramic heat rejection, we are happy to help.",
   panel: {
     kind: "tint",
     placement: "top",

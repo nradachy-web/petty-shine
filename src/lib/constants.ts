@@ -362,7 +362,7 @@ export const SERVICES: ServiceLine[] = [
     index: "07",
     name: "Window Tinting",
     href: "/window-tinting/",
-    blurb: "LLumar film, laminate or ceramic, cut and fitted in the shop.",
+    blurb: "LLumar ceramic film, cut and fitted in the shop.",
     fromPrice: null,
     quoteKey: "tint",
     photoId: null,

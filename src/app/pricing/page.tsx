@@ -112,7 +112,7 @@ const DRIVERS = [
   },
   {
     k: "The glass",
-    v: "Window tint is priced by how many windows there are, how far the back glass curves, which film goes on, and whether old film has to come off first.",
+    v: "Window tint is priced by how many windows there are, how far the back glass curves, and whether old film has to come off first.",
   },
   {
     k: "The size of the damage, and where it sits",
@@ -157,7 +157,7 @@ const QUOTED_ON = [
   {
     href: "/window-tinting/",
     label: "Window tinting, priced on the glass",
-    v: "The price comes off the window count, the shape of the glass and the film, laminate or ceramic.",
+    v: "The price comes off the window count, the shape of the glass and any old film that has to come off. It is all LLumar ceramic.",
   },
   {
     href: "/paintless-dent-repair/",
