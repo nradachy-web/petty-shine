@@ -47,6 +47,13 @@ export interface ProofRow {
   v: string;
 }
 
+export interface PriceTable {
+  heading: string;
+  intro: string;
+  rows: ProofRow[];
+  note: string;
+}
+
 export interface LandingPanel {
   kind: "tint" | "swirl" | "water";
   /** mono caps label on the band's datum rule */
@@ -114,6 +121,9 @@ export interface LandingTrack {
 
   /** SERVICES[id].quoteKey, for the form and the quote links. */
   quoteKey: string;
+  /** Published prices, shown at the top of "What you get". Tint only: every
+      other service stays private under PRICING_MODE in constants.ts. */
+  prices?: PriceTable;
   /** Optional line above the quote form that says who the work is for.
       Judson asked on 2026-12-29 for one on tint, to turn away visitors who
       only want the lowest price. */
@@ -658,6 +668,26 @@ const TINT: LandingTrack = {
     a: `Yes, tint is done in the shop. ${c.name} is about ${c.minutes} minutes away on ${c.route}, and we give you a clear pickup time when you book.`,
   }),
   quoteKey: "tint",
+  /* Judson's own numbers and his yes to showing them, by text 2026-12-29.
+     scripts/audit-forbidden.mjs reads the figures between these two markers
+     and allows only them, and only on the tint pages. */
+  /* TINT_PRICES_START */
+  prices: {
+    heading: "What tint runs.",
+    intro:
+      "Ceramic film, installed. This is what most vehicles come to. Some run more depending on the glass, and your free quote confirms it.",
+    rows: [
+      { k: "Coupe", v: "$450" },
+      { k: "Sedan", v: "$600" },
+      { k: "Truck", v: "$600" },
+      { k: "SUV", v: "$700 to $800" },
+      { k: "Front two windows only", v: "$200 to $250" },
+      { k: "Sunroof", v: "$150 to $300" },
+      { k: "Old tint removal", v: "$75 an hour" },
+    ],
+    note: "Coupe and sedan prices cover the side windows and back glass. The sunroof and windshield are not included.",
+  },
+  /* TINT_PRICES_END */
   fitNote:
     "If you are after the lowest price, we are probably not the right shop. If you want quality film and maximum ceramic heat rejection, we are happy to help.",
   panel: {

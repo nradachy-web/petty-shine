@@ -219,6 +219,28 @@ function readPricingMode() {
 
 const PRICING_MODE = readPricingMode();
 
+/**
+ * THE ONE EXCEPTION. Judson agreed on 2026-12-29 to show his tint prices on the
+ * tint pages. The figures between the TINT_PRICES markers in landing.ts may
+ * appear in the visible text of /window-tinting/ and its town pages. Any other
+ * figure there, any figure anywhere else, and any figure in a meta tag or
+ * schema still fails the build.
+ */
+const TINT_FIGURES = (() => {
+  try {
+    const src = readFileSync(new URL("../src/lib/landing.ts", import.meta.url), "utf-8");
+    const block = src.match(/TINT_PRICES_START[\s\S]*?TINT_PRICES_END/);
+    return new Set(block ? block[0].match(/\$\d[\d,]*/g) || [] : []);
+  } catch {
+    return new Set();
+  }
+})();
+
+function withoutTintFigures(file, text) {
+  if (!/(^|\/)window-tinting\//.test(file)) return text;
+  return text.replace(/\$\d[\d,]*/g, (m) => (TINT_FIGURES.has(m) ? "" : m));
+}
+
 function priceHit(file, where, text, pattern) {
   const m = text.match(pattern);
   if (!m) return null;
@@ -263,7 +285,7 @@ function pricingHits(htmlFiles) {
   for (const file of htmlFiles) {
     const raw = readFileSync(file, "utf-8");
 
-    const inText = priceHit(file, "visible text", visibleText(raw), DOLLAR_FIGURE);
+    const inText = priceHit(file, "visible text", withoutTintFigures(file, visibleText(raw)), DOLLAR_FIGURE);
     if (inText) found.push(inText);
 
     for (const tag of raw.match(/<meta\b[^>]*>/gi) || []) {
@@ -340,7 +362,7 @@ if (hits.length === 0) {
   const pricing = SOURCE_MODE
     ? ""
     : PRICING_MODE === "private"
-      ? " Pricing is private and no dollar figure reached the output."
+      ? " Pricing is private and no dollar figure reached the output, except the approved tint prices on the tint pages."
       : " Pricing is public, so figures are allowed.";
   console.log(
     `audit-forbidden: clean. ${files.length} files checked in ${TARGET}/.${pricing}`,

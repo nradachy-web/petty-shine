@@ -7,8 +7,8 @@ const T = trackById("window-tinting")!;
 
 export const metadata = hubMetadata(T);
 
-/** The common ways a car gets tinted. No prices: every one is quoted on
-    the glass, and the quote link carries the service into the form. */
+/** The common ways a car gets tinted. The prices are in landing.ts
+    (TINT.prices); the quote link carries the service into the form. */
 const SETUPS = [
   { name: "Front two windows", body: "Match the factory rear tint, or add comfort and privacy up front." },
   { name: "Full vehicle", body: "Every side and rear window for complete comfort, privacy and UV protection." },

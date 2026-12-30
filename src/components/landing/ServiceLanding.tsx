@@ -209,6 +209,17 @@ export default function ServiceLanding({ track: t, city: c, detail, detailLabel,
 
       {/* 2. what you get */}
       <Section plane="sheet" label="What you get">
+        {t.prices ? (
+          <div className="mb-16 md:mb-20">
+            <SectionHead align="split" title={t.prices.heading} intro={<p>{t.prices.intro}</p>} />
+            <KeyValueList className="mt-8" label={t.prices.heading}>
+              {t.prices.rows.map((r) => (
+                <KeyValueRow key={r.k} k={r.k} v={r.v} />
+              ))}
+            </KeyValueList>
+            <p className="mt-5 text-[0.9375rem] leading-relaxed text-ink-600">{t.prices.note}</p>
+          </div>
+        ) : null}
         <SectionHead title={t.checksHeading} />
         <ul className="lp-checks mt-8 md:mt-10">
           {t.checks.map((ch) => (
